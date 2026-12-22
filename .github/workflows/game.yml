@@ -1,0 +1,41 @@
+name: Work With Yourself
+'on':
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      place:
+        description: 'Для публикации введи ID тестового места. Пустое поле — только сборка'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4
+          lua5.4 test.lua
+          lua5.4 preview.lua > parts
+          python3 assemble.py
+          python3 test_publish.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkWithYourself
+          path: WorkWithYourself.rbxlx
+          if-no-files-found: error
+      - name: Publish to Roblox
+        if: github.event_name == 'workflow_dispatch' && inputs.place != ''
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CONFIRM: ${{ inputs.place }}
+          PLACE: ${{ vars.ROBLOX_PLACE_ID }}
+          KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: python3 publish.py

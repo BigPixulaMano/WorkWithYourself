@@ -1,0 +1,3 @@
+parts
+*.rbxlx
+__pycache__/
